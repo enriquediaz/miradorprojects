@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mirador IIIF Support Matrix</title>
+<style>
+  :root {
+    --supported: #1a7f37; --supported-bg: #dafbe1;
+    --partial: #9a6700; --partial-bg: #fff8c5;
+    --notsupported: #cf222e; --notsupported-bg: #ffebe9;
+    --unknown: #57606a; --unknown-bg: #eaeef2;
+    --ink: #1f2328; --muted: #57606a; --line: #d0d7de; --bg: #ffffff; --panel: #f6f8fa;
+    --accent: #0969da;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.5; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+
+  .scorecard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 28px; }
+  .score { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .score b { display: block; font-size: 0.85rem; margin-bottom: 4px; }
+  .score span { font-size: 0.8rem; color: var(--muted); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; position: sticky; top: 0; background: var(--bg); padding: 12px 0; border-bottom: 1px solid var(--line); z-index: 2; }
+  .controls input[type="search"] { flex: 1 1 220px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 0.9rem; }
+  .fbtn { border: 1px solid var(--line); background: var(--panel); border-radius: 20px; padding: 5px 14px; font-size: 0.82rem; cursor: pointer; color: var(--ink); }
+  .fbtn.active { border-color: var(--accent); background: #ddf4ff; color: var(--accent); font-weight: 600; }
+  select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 0.85rem; background: var(--bg); }
+  .count { font-size: 0.82rem; color: var(--muted); margin-left: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--line); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.area-row td { background: var(--panel); font-weight: 700; font-size: 0.85rem; padding: 8px 10px; }
+  .cap { font-weight: 600; white-space: nowrap; }
+  .note { color: var(--ink); }
+  .note a { color: var(--accent); text-decoration: none; }
+  .note a:hover { text-decoration: underline; }
+
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+  .b-supported { color: var(--supported); background: var(--supported-bg); }
+  .b-partial { color: var(--partial); background: var(--partial-bg); }
+  .b-notsupported { color: var(--notsupported); background: var(--notsupported-bg); }
+  .b-unknown { color: var(--unknown); background: var(--unknown-bg); }
+
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; display: none; }
+  footer { margin-top: 28px; font-size: 0.8rem; color: var(--muted); }
+  @media (max-width: 640px) { .cap { white-space: normal; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mirador IIIF Support Matrix</h1>
+  <p class="sub">How Mirador measures up against the IIIF specifications. Filter by status or spec area, or search for a capability.</p>
+
+  <div class="scorecard">
+    <div class="score"><b>🖼 Image API</b><span>✅ Full support via OpenSeadragon</span></div>
+    <div class="score"><b>📖 Presentation v2/v3</b><span>Broad; gaps in time-based A/V</span></div>
+    <div class="score"><b>🔍 Search API</b><span>✅ v1 &amp; autocomplete · ❌ v2</span></div>
+    <div class="score"><b>🔐 Auth API</b><span>✅ v1 all profiles · ❌ v2</span></div>
+    <div class="score"><b>🔗 Content State</b><span>❌ Not supported</span></div>
+    <div class="score"><b>✏️ Annotations</b><span>✅ Display · ⚠️ Collections · ❌ Authoring</span></div>
+  </div>
+
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search capabilities…" aria-label="Search capabilities">
+    <button class="fbtn active" data-status="all">All</button>
+    <button class="fbtn" data-status="supported">✅ Supported</button>
+    <button class="fbtn" data-status="partial">⚠️ Partial</button>
+    <button class="fbtn" data-status="notsupported">❌ Not supported</button>
+    <button class="fbtn" data-status="unknown">❓ Unknown</button>
+    <select id="area" aria-label="Filter by area">
+      <option value="all">All areas</option>
+    </select>
+    <span class="count" id="count"></span>
+  </div>
+
+  <table id="matrix">
+    <thead><tr><th style="width:24%">Capability</th><th style="width:14%">Status</th><th>What this means for you</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="empty" id="empty">No capabilities match your filters.</div>
+
+  <footer>Statuses reflect an internal capability assessment; “Unknown” means untested rather than absent. Cookbook links point to the IIIF recipe exercising each feature.</footer>
+</div>
+
+<script>
+const DATA = [
+ // Presentation — structure & navigation
+ {area:"Presentation · Structure & navigation", cap:"Manifest display", status:"supported", note:"Core functionality — any valid v2 or v3 manifest renders."},
+ {area:"Presentation · Structure & navigation", cap:"Collections", status:"supported", note:"Users browse collections in a dialog with full hierarchy navigation."},
+ {area:"Presentation · Structure & navigation", cap:"Table of contents (Ranges)", status:"supported", note:"Chapter/section structure appears as a clickable sidebar TOC."},
+ {area:"Presentation · Structure & navigation", cap:"Multi-canvas navigation", status:"supported", note:"Page-turning UI for books and other multi-page items."},
+ {area:"Presentation · Structure & navigation", cap:"Start canvas", status:"supported", note:"Items open at the publisher's chosen page (v2 startCanvas, v3 start). Canvas-level only — no temporal offset into A/V."},
+ {area:"Presentation · Structure & navigation", cap:"Viewing direction", status:"supported", note:"All four values; navigation arrows and thumbnails follow the reading direction."},
+ {area:"Presentation · Structure & navigation", cap:"navDate (timeline navigation)", status:"notsupported", note:"Date stamps on canvases are ignored — no date-based navigation. <a href='https://iiif.io/api/cookbook/recipe/0230-navdate/' target='_blank'>Recipe 0230</a>"},
+ // Presentation — metadata & display
+ {area:"Presentation · Metadata & display", cap:"Multi-language metadata", status:"supported", note:"Language picker for manifests published in several languages; can also drive the app UI language."},
+ {area:"Presentation · Metadata & display", cap:"Homepage links", status:"supported", note:"“View at institution” links from manifest/canvas homepage appear in the info panel. <a href='https://iiif.io/api/cookbook/recipe/0047-homepage/' target='_blank'>Recipe 0047</a>"},
+ {area:"Presentation · Metadata & display", cap:"Alternate renderings", status:"supported", note:"Downloadable representations declared in the manifest (e.g. a PDF of the whole book) are exposed."},
+ {area:"Presentation · Metadata & display", cap:"Placeholder canvas", status:"unknown", note:"v3 preview canvas for restricted or loading content — behavior untested."},
+ {area:"Presentation · Metadata & display", cap:"Manifest-declared rotation", status:"notsupported", note:"The spec's two rotation mechanisms (ImageApiSelector rotation, CssStylesheet) are ignored. Users can rotate images, but only via viewer controls/config — a manifest can't request it. <a href='https://iiif.io/api/cookbook/recipe/0040-image-rotation-service/' target='_blank'>Recipe 0040</a>"},
+ // Presentation — images & layers
+ {area:"Presentation · Images & layers", cap:"Multiple painting annotations per canvas", status:"supported", note:"Foundation for composite and layered images."},
+ {area:"Presentation · Images & layers", cap:"Choice resources", status:"partial", note:"<b>Images only:</b> alternate versions of an image (e.g. natural light vs. X-ray) become toggleable layers with opacity and ordering controls (v2 and v3). Choice bodies on A/V canvases (quality alternatives) and text resources are not expanded and have no UI."},
+ // Presentation — A/V
+ {area:"Presentation · Audio & video", cap:"A/V content", status:"supported", note:"Plays in a native HTML5 player — anything the browser's video/audio element supports; no HLS/adaptive streaming."},
+ {area:"Presentation · Audio & video", cap:"Captions (VTT)", status:"supported", note:"VTT supplementing annotations render as native browser captions, synchronized by the browser."},
+ {area:"Presentation · Audio & video", cap:"Transcripts (non-VTT)", status:"notsupported", note:"Full transcripts supplied as text/plain or text/html supplementing annotations are not displayed (viewers like Clover do this)."},
+ {area:"Presentation · Audio & video", cap:"Temporal media fragments", status:"notsupported", note:"#t=start,end on canvas targets is silently ignored — no jumping to timestamps from a TOC, no segmented canvases, no time-targeted annotations."},
+ {area:"Presentation · Audio & video", cap:"Auto-advance / repeat behaviors", status:"notsupported", note:"v3 playlist-style behaviors (auto-advance, repeat) are not handled."},
+ {area:"Presentation · Audio & video", cap:"Accompanying canvas", status:"notsupported", note:"Secondary synchronized canvas — e.g. a sign-language interpretation video alongside the main content. <a href='https://iiif.io/api/cookbook/recipe/0014-accompanyingcanvas/' target='_blank'>Recipe 0014</a>"},
+ // Image
+ {area:"Image API", cap:"IIIF Image API images", status:"supported", note:"Core deep-zoom image rendering via OpenSeadragon."},
+ // Search
+ {area:"Content Search API", cap:"Search API v1", status:"supported", note:"Full-text search inside items via a companion search panel."},
+ {area:"Content Search API", cap:"Autocomplete (v1)", status:"supported", note:"Type-ahead suggestions, when the manifest declares an autocomplete service."},
+ {area:"Content Search API", cap:"Search API v2", status:"notsupported", note:"The v2 re-alignment (Presentation v3 / W3C Web Annotation response shapes) isn't parsed; Mirador's search code reads v1/v0 shapes directly."},
+ // Auth
+ {area:"Authentication API", cap:"Auth API v1", status:"supported", note:"All four access patterns: external (SSO), kiosk, clickthrough, and login."},
+ {area:"Authentication API", cap:"Auth API v2", status:"notsupported", note:"The v2 probe-service model is not implemented (known gap)."},
+ // Content State
+ {area:"Content State API", cap:"Content State (all forms)", status:"notsupported", note:"No iiif-content URL parameter, no encoded-state decoding, no drag-and-drop or postMessage import. <b>Practical impact:</b> you can't share a link that opens Mirador to an exact view (item + page + region). Deep-linking works only through Mirador's own config or the manifest's start property. A “share this view” feature via the share plugin has been floated."},
+ // Annotations
+ {area:"Annotations", cap:"Annotation display", status:"supported", note:"Annotations with SVG and fragment selectors render as overlays, listed in a companion window."},
+ {area:"Annotations", cap:"Annotation collections", status:"partial", note:"Linked/paginated AnnotationCollection resources partially handled: pages load, but collection labels aren't shown (lists are flattened) and pagination is likely unsupported. <a href='https://github.com/ProjectMirador/mirador/issues/589' target='_blank'>Issue #589</a>"},
+ {area:"Annotations", cap:"Annotation authoring", status:"notsupported", note:"Creating annotations relied on the mirador-annotations plugin, which was not maintained through the Mirador 4 upgrade."},
+ // Emerging
+ {area:"Emerging areas", cap:"3D", status:"notsupported", note:"Not supported; a more robust 3D spec is expected in Presentation API 4."},
+ {area:"Emerging areas", cap:"Maps / georeferencing", status:"notsupported", note:"No Leaflet/OpenLayers integration."}
+];
+
+const LABEL = {supported:"✅ Supported", partial:"⚠️ Partial", notsupported:"❌ Not supported", unknown:"❓ Unknown"};
+const tbody = document.querySelector("#matrix tbody");
+const areaSel = document.getElementById("area");
+const countEl = document.getElementById("count");
+const emptyEl = document.getElementById("empty");
+let statusFilter = "all";
+
+[...new Set(DATA.map(d => d.area))].forEach(a => {
+  const o = document.createElement("option"); o.value = a; o.textContent = a; areaSel.appendChild(o);
+});
+
+function render() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const areaF = areaSel.value;
+  tbody.innerHTML = "";
+  let shown = 0, lastArea = null;
+  DATA.forEach(d => {
+    if (statusFilter !== "all" && d.status !== statusFilter) return;
+    if (areaF !== "all" && d.area !== areaF) return;
+    if (q && !(d.cap + " " + d.area + " " + d.note).toLowerCase().includes(q)) return;
+    if (d.area !== lastArea) {
+      const tr = document.createElement("tr");
+      tr.className = "area-row";
+      tr.innerHTML = `<td colspan="3">${d.area}</td>`;
+      tbody.appendChild(tr);
+      lastArea = d.area;
+    }
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="cap">${d.cap}</td><td><span class="badge b-${d.status}">${LABEL[d.status]}</span></td><td class="note">${d.note}</td>`;
+    tbody.appendChild(tr);
+    shown++;
+  });
+  countEl.textContent = `${shown} of ${DATA.length} capabilities`;
+  emptyEl.style.display = shown ? "none" : "block";
+  document.getElementById("matrix").style.display = shown ? "" : "none";
+}
+
+document.querySelectorAll(".fbtn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".fbtn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  statusFilter = b.dataset.status;
+  render();
+}));
+document.getElementById("q").addEventListener("input", render);
+areaSel.addEventListener("change", render);
+render();
+</script>
+</body>
+</html>
